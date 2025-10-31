@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Hydration</title>
+  <style>
+    :root{
+      --bg: #eaf6ff;
+      --card: #ffffff;
+      --muted: #0f1724;
+      --accent: #0ea5e9;
+      --accent-2: #06b6d4;
+      --glass-fill: linear-gradient(180deg, rgba(14,165,233,0.96), rgba(6,95,173,0.96));
+      --glass-shadow: 0 18px 40px rgba(2,6,23,0.08);
+    }
+    .dark{
+      --bg: linear-gradient(180deg,#031228,#071427 60%);
+      --card: rgba(8,14,22,0.62);
+      --muted: #e6eef8;
+      --accent: #60a5fa;
+      --accent-2: #22d3ee;
+      --glass-fill: linear-gradient(180deg, rgba(96,165,250,0.96), rgba(29,78,216,0.96));
+      --glass-shadow: 0 18px 36px rgba(2,6,23,0.6);
+    }
+
+    *{box-sizing:border-box;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial;}
+    html,body{height:100%}
+    body{
+      margin:0;
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background:var(--bg);
+      padding:28px;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+
+    .card{
+      width:100%;
+      max-width:940px;
+      background:var(--card);
+      border-radius:14px;
+      padding:20px;
+      box-shadow:var(--glass-shadow);
+      color:var(--muted);
+      backdrop-filter: blur(6px);
+    }
+
+    .header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom:12px;
+      flex-wrap:wrap;
+    }
+    .title h1{ margin:0; font-size:20px; font-weight:800; }
+    .controls{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+
+    select, button {
+      padding:8px 12px;
+      border-radius:10px;
+      border:1px solid rgba(0,0,0,0.06);
+      background:transparent;
+      font-weight:700;
+      cursor:pointer;
+      color:var(--muted);
+    }
+    .btn-accent{
+      background: linear-gradient(90deg,var(--accent),var(--accent-2));
+      color:white;
+      border:none;
+      box-shadow: 0 8px 24px rgba(6,95,173,0.12);
+    }
+    .btn-ghost{ background:transparent; color:var(--muted); border:1px solid rgba(0,0,0,0.06); }
+    .btn-ghost.dark{ border-color: rgba(255,255,255,0.06); }
+
+    .glasses-wrap{
+      display:flex;
+      gap:14px;
+      align-items:flex-end;
+      justify-content:center;
+      flex-wrap:wrap;
+      padding:18px;
+      border-radius:12px;
+      background: linear-gradient(180deg, rgba(0,0,0,0.01), transparent);
+    }
+
+    /* realistic curved-top glass */
+    .glass {
+      width:72px;
+      height:110px;
+      position:relative;
+      border-radius:16px 16px 12px 12px;
+      display:flex;
+      align-items:flex-end;
+      justify-content:center;
+      padding:10px;
+      cursor:pointer;
+      transition: transform .18s ease, box-shadow .18s ease;
+      user-select:none;
+      background: linear-gradient(180deg, rgba(255,255,255,0.9), rgba(255,255,255,0.6));
+      border: 1px solid rgba(255,255,255,0.5);
+      overflow:visible;
+    }
+    .glass:active{ transform: translateY(2px) scale(.995); }
+
+    .glass::before{
+      content:'';
+      position:absolute;
+      left:3px; right:3px; top:6px; bottom:12px;
+      border-radius:12px;
+      pointer-events:none;
+      box-shadow: inset 0 -8px 20px rgba(0,0,0,0.05), inset 0 6px 12px rgba(255,255,255,0.6);
+      mix-blend-mode: screen;
+    }
+    .glass::after{
+      content:'';
+      position:absolute;
+      left:8px; right:8px; top:8px; height:16%;
+      border-radius:10px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.85), rgba(255,255,255,0.06));
+      pointer-events:none;
+      opacity:.95;
+      filter: blur(.3px);
+    }
+
+    .fill {
+      width:82%;
+      height:6%;
+      border-radius:10px;
+      margin-bottom:6px;
+      transition: height .45s cubic-bezier(.2,.9,.25,1), background .25s;
+      background: var(--glass-fill);
+      box-shadow: inset 0 8px 18px rgba(0,0,0,0.12);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      color:white;
+      font-weight:800;
+      font-size:13px;
+    }
+
+    .num {
+      position:absolute;
+      top:12px;
+      left:50%;
+      transform:translateX(-50%);
+      font-weight:900;
+      color:rgba(0,0,0,0.58);
+      font-size:14px;
+      pointer-events:none;
+      text-shadow: 0 1px 0 rgba(255,255,255,0.6);
+    }
+    .dark .num{ color:rgba(255,255,255,0.9); text-shadow: 0 1px 0 rgba(0,0,0,0.18); }
+
+    .glass.full{
+      box-shadow: 0 14px 36px rgba(6,95,173,0.16);
+      border-color: rgba(255,255,255,0.95);
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+    }
+    .rim {
+      position:absolute;
+      bottom:4px;
+      left:8%;
+      right:8%;
+      height:6px;
+      border-radius:6px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.95), rgba(0,0,0,0.06));
+      pointer-events:none;
+      opacity:.95;
+    }
+
+    .pop { animation: pop 520ms cubic-bezier(.2,.9,.25,1); }
+    @keyframes pop {
+      0%{ transform: scale(0.98) translateY(2px); }
+      40%{ transform: scale(1.06) translateY(-6px); }
+      70%{ transform: scale(.99) translateY(0); }
+      100%{ transform: scale(1) translateY(0); }
+    }
+
+    @media (max-width:640px){
+      .glass{ width:60px;height:94px; }
+      .card{ padding:14px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="card" role="application" aria-labelledby="hydrationTitle">
+    <div class="header">
+      <div class="title">
+        <h1 id="hydrationTitle">Hydration</h1>
+      </div>
+
+      <div class="controls" aria-hidden="false">
+        <select id="goalSelect" title="Goal">
+          <option value="8">8</option>
+          <option value="10">10</option>
+          <option value="12" selected>12</option>
+          <option value="15">15</option>
+        </select>
+
+        <button id="resetBtn" class="btn-ghost" title="Reset">Reset</button>
+        <button id="saveNow" class="btn-ghost" title="Save">Save</button>
+        <button id="exportBtn" class="btn-accent" title="Export">Export</button>
+
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+          <input id="darkToggle" type="checkbox" aria-label="Toggle dark mode" />
+          <span style="font-weight:700;color:var(--muted)">Dark</span>
+        </label>
+      </div>
+    </div>
+
+    <div id="glassesWrap" class="glasses-wrap" aria-live="polite"></div>
+  </div>
+
+  <script>
+    (function(){
+      const todayKey = () => new Date().toISOString().slice(0,10);
+      const persistKey = (date) => 'hydration_' + date;
+      const settingsKey = 'hydration_settings_v1';
+
+      const glassesWrap = document.getElementById('glassesWrap');
+      const goalSelect = document.getElementById('goalSelect');
+      const resetBtn = document.getElementById('resetBtn');
+      const saveNow = document.getElementById('saveNow');
+      const exportBtn = document.getElementById('exportBtn');
+      const darkToggle = document.getElementById('darkToggle');
+
+      let state = { goal: 12, filled: [], dark: false, dateKey: todayKey() };
+
+      function loadSettings(){
+        try{
+          const raw = localStorage.getItem(settingsKey);
+          if(raw){
+            const s = JSON.parse(raw);
+            if(s.goal) state.goal = s.goal;
+            if(typeof s.dark === 'boolean') state.dark = s.dark;
+          }
+        }catch(e){ console.warn(e); }
+      }
+      function saveSettings(){ try{ localStorage.setItem(settingsKey, JSON.stringify({goal: state.goal, dark: state.dark})); }catch(e){} }
+
+      function loadToday(){
+        const key = persistKey(todayKey());
+        state.dateKey = todayKey();
+        try{
+          const raw = localStorage.getItem(key);
+          if(raw){
+            const arr = JSON.parse(raw);
+            if(Array.isArray(arr) && arr.length === state.goal){ state.filled = arr; return; }
+          }
+        }catch(e){ console.warn(e); }
+        state.filled = Array(state.goal).fill(false);
+      }
+      function saveToday(){ try{ localStorage.setItem(persistKey(state.dateKey), JSON.stringify(state.filled)); }catch(e){} }
+
+      function renderGlasses(){
+        glassesWrap.innerHTML = '';
+        for(let i=0;i<state.goal;i++){
+          const g = document.createElement('div');
+          g.className = 'glass' + (state.filled[i] ? ' full' : '');
+          g.dataset.index = i;
+          g.tabIndex = 0;
+          g.setAttribute('role','button');
+          g.setAttribute('aria-pressed', !!state.filled[i]);
+
+          const num = document.createElement('div'); num.className='num'; num.textContent = i+1;
+          const fill = document.createElement('div'); fill.className='fill';
+          fill.style.height = state.filled[i] ? '76%' : '6%';
+          const rim = document.createElement('div'); rim.className='rim';
+          g.appendChild(num); g.appendChild(fill); g.appendChild(rim);
+
+          g.addEventListener('click', () => onGlassClick(i));
+          g.addEventListener('keydown', (e) => { if(e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onGlassClick(i); } });
+
+          glassesWrap.appendChild(g);
+        }
+      }
+
+      function onGlassClick(idx){
+        if(state.filled[idx] && !state.filled[idx+1]){
+          state.filled[idx] = false;
+        } else {
+          for(let i=0;i<state.goal;i++) state.filled[i] = i <= idx;
+        }
+        renderGlasses();
+        const lastIdx = Math.max(-1, ...state.filled.map((v,i)=> v?i:-1));
+        if(lastIdx >= 0){
+          const node = glassesWrap.querySelector(`[data-index="${lastIdx}"]`);
+          if(node){
+            const fill = node.querySelector('.fill');
+            fill.classList.add('pop');
+            setTimeout(()=> fill.classList.remove('pop'), 600);
+          }
+        }
+        saveToday();
+      }
+
+      resetBtn.addEventListener('click', () => {
+        if(confirm("Reset today's progress?")){
+          state.filled = Array(state.goal).fill(false);
+          renderGlasses();
+          saveToday();
+        }
+      });
+
+      saveNow.addEventListener('click', () => { saveToday(); alert('Saved'); });
+
+      exportBtn.addEventListener('click', () => {
+        const date = state.dateKey;
+        const filledIndices = state.filled.map((v,i)=> v ? i+1 : null).filter(Boolean);
+        const filledCount = filledIndices.length;
+        const header = ['date','goal','filled_count','filled_indices'];
+        const row = [date, state.goal, filledCount, `"${filledIndices.join(';')}"`];
+        const csv = header.join(',') + '\n' + row.join(',');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `hydration_${date}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      });
+
+      goalSelect.addEventListener('change', () => {
+        const n = parseInt(goalSelect.value,10) || 12;
+        state.goal = Math.max(1, Math.floor(n));
+        state.filled = Array(state.goal).fill(false);
+        saveSettings();
+        state.dateKey = todayKey();
+        renderGlasses();
+        saveToday();
+      });
+
+      darkToggle.addEventListener('change', () => {
+        state.dark = darkToggle.checked;
+        applyTheme();
+      });
+      function applyTheme(){
+        document.documentElement.classList.toggle('dark', state.dark);
+        document.querySelectorAll('.btn-ghost').forEach(b => b.classList.toggle('dark', state.dark));
+        darkToggle.checked = state.dark;
+        saveSettings();
+      }
+
+      window.addEventListener('focus', () => {
+        const newDate = todayKey();
+        if(newDate !== state.dateKey){ loadToday(); renderGlasses(); }
+      });
+
+      function init(){
+        loadSettings();
+        applyTheme();
+        const opt = Array.from(goalSelect.options).find(o => o.value === String(state.goal));
+        if(opt) opt.selected = true;
+        loadToday();
+        if(!Array.isArray(state.filled) || state.filled.length !== state.goal){
+          state.filled = Array(state.goal).fill(false);
+          saveToday();
+        }
+        renderGlasses();
+      }
+      init();
+
+      // small debug accessor (optional)
+      window.hydration = { getState: () => JSON.parse(JSON.stringify(state)), saveToday };
+    })();
+  </script>
+</body>
+</html>
